@@ -135,6 +135,7 @@ public partial class WidgetWindow : Window
         MoveTo(_posX, _posY);
         EnsureOnScreen();
 
+        UpdateAdminShield();
         Sample();
     }
 
@@ -184,8 +185,31 @@ public partial class WidgetWindow : Window
         {
             Interval = TimeSpan.FromSeconds(2)
         };
-        _displayCheckTimer.Tick += (s, e) => CheckDisplayConfigurationChanged();
+        _displayCheckTimer.Tick += (s, e) =>
+        {
+            CheckDisplayConfigurationChanged();
+            UpdateAdminShield();   // cached ~25s inside AdminStatusService, so this is nearly free
+        };
         _displayCheckTimer.Start();
+    }
+
+    private static readonly SolidColorBrush ShieldFillBrush = MakeFrozenBrush(0xFF, 0xF9, 0xE2, 0x4F);
+    private AdminState? _lastAdminState;
+
+    private void UpdateAdminShield()
+    {
+        var state = AdminStatusService.GetState();
+        if (state == _lastAdminState) return;
+        _lastAdminState = state;
+
+        AdminShield.Visibility = state == AdminState.None ? Visibility.Collapsed : Visibility.Visible;
+        AdminShield.Fill = state == AdminState.Elevated ? ShieldFillBrush : null;
+        AdminShield.ToolTip = state switch
+        {
+            AdminState.Elevated   => "Running as administrator",
+            AdminState.CanElevate => "Admin rights available (not elevated)",
+            _ => null
+        };
     }
 
     /// <summary>Pulls the widget back onto a screen if it's off every monitor (e.g. after unplugging one).</summary>

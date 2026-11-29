@@ -256,6 +256,20 @@
                        Orientation="Horizontal"
                        Margin="0,4,0,0"
                        Visibility="Collapsed"/>
+
+            <!-- Admin shield: lives in the border's bottom padding, just left of the
+                 16px bottom-right resize corner. Outline = can elevate, solid = elevated. -->
+            <Path x:Name="AdminShield"
+                  Grid.Row="0" Grid.RowSpan="3"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Bottom"
+                  Width="8" Height="9"
+                  Margin="0,0,8,-9.5"
+                  Stretch="Fill"
+                  StrokeThickness="1"
+                  Stroke="#FFF9E24F"
+                  Data="M5,0 L10,2 L10,5 C10,8 7.5,10 5,11 C2.5,10 0,8 0,5 L0,2 Z"
+                  Visibility="Collapsed"/>
         </Grid>
     </Border>
 </Window>
