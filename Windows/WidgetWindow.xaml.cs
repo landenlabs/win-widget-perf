@@ -296,7 +296,7 @@ public partial class WidgetWindow : Window
             return;
         }
 
-        _topProcessText = $"🔥 {tops[0].Name} {tops[0].Percent:0}%";
+        _topProcessText = $"🔥 {tops[0].Name} {tops[0].Percent:0.0}%";
         _topProcessToolTip =
             $"Top CPU — rolling {FormatDuration(_settings.DurationSeconds)}\n" +
             string.Join("\n", tops.Select((t, i) => $"{i + 1}. {t.Name}  {t.Percent:0.#}%"));
@@ -1009,7 +1009,7 @@ public partial class WidgetWindow : Window
         bool ok;
         try
         {
-            _settingsDialog = new SettingsWindow(_settings, livePreviewTarget: this);
+            _settingsDialog = new SettingsWindow(_settings, livePreviewTarget: this, temperatureService: _temperatureService);
             ok = _settingsDialog.ShowDialog() == true;
         }
         finally

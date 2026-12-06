@@ -177,6 +177,11 @@ public partial class SettingsWindow : Window, INotifyPropertyChanged
     public int GpuTempWarm { get => _gpuTempWarm; set { _gpuTempWarm = value; OnPropertyChanged(); } }
     public int GpuTempHot  { get => _gpuTempHot;  set { _gpuTempHot  = value; OnPropertyChanged(); } }
 
+    // Shown beside a threshold row when that sensor can't be read on this PC.
+    private const string TempUnavailable = "Not available on this PC";
+    public string CpuTempNote { get; } = "";
+    public string GpuTempNote { get; } = "";
+
     public string AutoStartHint => AutoStartService.IsPackaged
         ? "Installed app: also listed in Task Manager › Startup apps"
         : "";
@@ -223,10 +228,17 @@ public partial class SettingsWindow : Window, INotifyPropertyChanged
 
     // ── Constructor ──────────────────────────────────────────────────────────
 
-    public SettingsWindow(WidgetSettings widget, WidgetWindow? livePreviewTarget = null)
+    public SettingsWindow(WidgetSettings widget, WidgetWindow? livePreviewTarget = null,
+                          TemperatureService? temperatureService = null)
     {
         _widget = widget;
         _livePreviewTarget = livePreviewTarget;
+
+        if (temperatureService != null)
+        {
+            if (temperatureService.GetCpuTemperature() == null) CpuTempNote = TempUnavailable;
+            if (temperatureService.GetGpuTemperature() == null) GpuTempNote = TempUnavailable;
+        }
 
         InitializeComponent();
         Topmost = true;

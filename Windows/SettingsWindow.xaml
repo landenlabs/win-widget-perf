@@ -236,6 +236,7 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -265,6 +266,8 @@
                             <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource DarkTextBox}" Width="60" Margin="0,0,0,4"
                                      Text="{Binding CpuTempHot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Grid.Row="1" Grid.Column="4" Text="°F" Foreground="#FF6C7086" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            <TextBlock Grid.Row="1" Grid.Column="5" Text="{Binding CpuTempNote}" Foreground="#FFF38BA8"
+                                       FontStyle="Italic" FontSize="11" VerticalAlignment="Center" Margin="14,0,0,4"/>
 
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="GPU:" Foreground="#FFA6ADC8" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource DarkTextBox}" Width="60"
@@ -273,6 +276,8 @@
                             <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource DarkTextBox}" Width="60"
                                      Text="{Binding GpuTempHot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Grid.Row="2" Grid.Column="4" Text="°F" Foreground="#FF6C7086" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            <TextBlock Grid.Row="2" Grid.Column="5" Text="{Binding GpuTempNote}" Foreground="#FFF38BA8"
+                                       FontStyle="Italic" FontSize="11" VerticalAlignment="Center" Margin="14,0,0,0"/>
                         </Grid>
                     </StackPanel>
                 </Border>
