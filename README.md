@@ -32,7 +32,7 @@ A lightweight Windows desktop widget that charts real-time **CPU load**, **disk 
 
 **Widget**
 
-![Widget stripchart](screens/mixedgraph-1.png)
+![Widget stripchart (annotated)](screens/perf-graph-annotated.png)
 
 The title bar names the busiest process and its average share of total CPU over the chart window. The legend shows the current CPU load (blue), disk activity (amber) and network load (green); click a legend item to switch that series between a line and a filled area.
 
