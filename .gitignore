@@ -432,3 +432,6 @@ FodyWeavers.xsd
 msix-layout/
 dist/
 dist-store/
+
+# Private store material and working files (clone of landenlabs/win-widgets-store)
+private/

@@ -38,11 +38,11 @@ The title bar names the busiest process and its average share of total CPU over 
 
 **Settings dialog**
 
-![Settings window](screens/setting-1.png)
+![Settings window](screens/2-settings.png)
 
 **About dialog**
 
-![About dialog](screens/about.png)
+![About dialog](screens/4-about.png)
 
 ---
 
@@ -251,7 +251,7 @@ Covers the window geometry that has regressed before: resize-corner hit testing,
 
 Pushing a `v*` tag runs `.github/workflows/build.yml`. It attaches the portable zip, the signed MSIX packages (x64, arm64) and the install scripts to a GitHub release.
 
-The same run also builds **unsigned** Store packages, `WinWidgetPerf-<ver>-<arch>-store.msix`, and puts them in the build artifact only. Upload them in Partner Center, which signs and hosts them. Their identity comes from the repo Actions variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`, which must match Partner Center > Product identity. If the variables aren't set, the step is skipped. Listing text, URLs and the Store logo are in [store-assets/](store-assets/store-listing.md).
+The same run also builds **unsigned** Store packages, `WinWidgetPerf-<ver>-<arch>-store.msix`, and puts them in the build artifact only. Upload them in Partner Center, which signs and hosts them. Their identity comes from the repo Actions variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`, which must match Partner Center > Product identity. If the variables aren't set, the step is skipped. Listing text, the Store logo and Store screenshots are kept in a separate private repo, cloned locally into the gitignored `private/` folder.
 
 The project site and privacy policy are served by GitHub Pages from `docs/` at https://landenlabs.github.io/win-widget-perf/.
 
@@ -289,7 +289,7 @@ WinWidgetPerf/
 │   └── scripts/build-msix.ps1  # MSIX packaging and signing
 ├── tests/WinWidgetPerf.Tests/  # xUnit tests for WidgetGeometry
 ├── docs/                       # GitHub Pages site: index.md (home page), privacy.md (privacy policy)
-├── store-assets/               # Microsoft Store listing text and logo
+├── private/                    # (gitignored) clone of the private Store-material repo
 ├── build.bat                   # Build and install portable exe locally
 ├── install-msix.ps1            # Trust certificate + install MSIX (end users)
 ├── uninstall-msix.ps1          # Remove MSIX + its self-signed certificate(s)
