@@ -7,15 +7,16 @@ namespace WinWidgetPerf.Services;
 
 /// <summary>
 /// Collects live CPU load and per-drive disk active-time percentage using Windows
-/// performance counters. The CPU counter is shared; disk counters are created
-/// per drive on demand and cached. All access is guarded — a missing or failing
-/// counter simply yields 0 rather than throwing.
+/// performance counters. The CPU counter is shared; disk activity for every drive
+/// comes from one LogicalDisk category snapshot per sample. All access is guarded —
+/// a missing or failing counter simply yields 0 rather than throwing.
 /// </summary>
 public sealed class PerfService : IDisposable
 {
     private readonly object _gate = new();
     private PerformanceCounter? _cpuCounter;
-    private readonly Dictionary<string, PerformanceCounter> _diskCounters =
+    private PerformanceCounterCategory? _diskCategory;
+    private readonly Dictionary<string, CounterSample> _prevIdleSamples =
         new(StringComparer.OrdinalIgnoreCase);
 
     public PerfService()
@@ -29,6 +30,7 @@ public sealed class PerfService : IDisposable
         {
             _cpuCounter = null;
         }
+        GetAllDiskActivePercent(); // prime per-drive baselines
     }
 
     /// <summary>Instantaneous total CPU load, clamped to 0..100.</summary>
@@ -43,32 +45,40 @@ public sealed class PerfService : IDisposable
     }
 
     /// <summary>
-    /// Percent of time the given drive letter (e.g. "C") was active/busy (0–100),
-    /// matching Task Manager's disk "% Utilization" semantics. Returns 0 if the
-    /// counter is unavailable.
+    /// Percent of time each drive was active/busy (0–100), keyed by upper-case drive
+    /// letter (e.g. "C"), matching Task Manager's disk "% Utilization" semantics.
+    /// All drives are read in a single snapshot of the LogicalDisk category, so the
+    /// cost is the same as reading one drive. Each call measures the interval since
+    /// the previous call; drives seen for the first time (and the very first call)
+    /// are omitted until a second sample exists. Returns an empty map on failure.
     /// </summary>
-    public double GetDiskActivePercent(string driveLetter)
+    public Dictionary<string, double> GetAllDiskActivePercent()
     {
-        string instance = NormalizeInstance(driveLetter);
+        var result = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         lock (_gate)
         {
-            if (!_diskCounters.TryGetValue(instance, out var counter))
+            try
             {
-                try
+                _diskCategory ??= new PerformanceCounterCategory("LogicalDisk");
+                var idle = _diskCategory.ReadCategory()["% Idle Time"];
+                if (idle == null) return result;
+
+                foreach (InstanceData inst in idle.Values)
                 {
-                    counter = new PerformanceCounter("LogicalDisk", "% Idle Time", instance);
-                    counter.NextValue(); // prime
-                    _diskCounters[instance] = counter;
-                }
-                catch
-                {
-                    return 0;
+                    // Only drive-letter instances ("C:"); skip "_Total" and "HarddiskVolumeN".
+                    string name = inst.InstanceName;
+                    if (name.Length != 2 || name[1] != ':' || !char.IsLetter(name[0])) continue;
+
+                    string letter = char.ToUpperInvariant(name[0]).ToString();
+                    var current = inst.Sample;
+                    if (_prevIdleSamples.TryGetValue(letter, out var previous))
+                        result[letter] = Math.Clamp(100 - CounterSample.Calculate(previous, current), 0, 100);
+                    _prevIdleSamples[letter] = current;
                 }
             }
-
-            try { return Math.Clamp(100 - counter.NextValue(), 0, 100); }
-            catch { return 0; }
+            catch { /* counter unavailable — return what we have */ }
         }
+        return result;
     }
 
     /// <summary>Percent of disk space used on the given drive (0–100). Returns 0 if unavailable.</summary>
@@ -140,21 +150,14 @@ public sealed class PerfService : IDisposable
         return list;
     }
 
-    // LogicalDisk instance names are the drive letter plus a colon, e.g. "C:".
-    private static string NormalizeInstance(string driveLetter)
-    {
-        if (string.IsNullOrWhiteSpace(driveLetter)) return "C:";
-        return $"{char.ToUpperInvariant(driveLetter[0])}:";
-    }
-
     public void Dispose()
     {
         lock (_gate)
         {
             _cpuCounter?.Dispose();
             _cpuCounter = null;
-            foreach (var c in _diskCounters.Values) c.Dispose();
-            _diskCounters.Clear();
+            _diskCategory = null;
+            _prevIdleSamples.Clear();
         }
     }
 }

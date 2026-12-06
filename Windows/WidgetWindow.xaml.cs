@@ -244,7 +244,9 @@ public partial class WidgetWindow : Window
     private void Sample()
     {
         double cpu = _perfService.GetCpuLoad();
-        double disk = _perfService.GetDiskActivePercent(_settings.DiskDrive);
+        var diskByDrive = _perfService.GetAllDiskActivePercent();
+        double disk = diskByDrive.GetValueOrDefault(NormalizeDrive(_settings.DiskDrive));
+        if (_settings.ShowDriveSelector && !_isCollapsed) UpdateDriveIndicators(diskByDrive);
         double net = _settings.ShowNetwork ? _networkService.GetLoadPercent() : 0;
 
         _history.Enqueue(new PerfSample { Cpu = cpu, DiskActive = disk, Network = net });
@@ -551,9 +553,18 @@ public partial class WidgetWindow : Window
 
     // ── Drive selector ───────────────────────────────────────────────────────
 
+    // Per-button handles for the live activity bar, so ticks update in place instead of rebuilding.
+    private readonly List<(string Drive, System.Windows.Controls.Button Button, ScaleTransform? Bar)> _driveIndicators = [];
+
+    private static readonly SolidColorBrush ActiveDriveBarBrush =
+        Freeze(new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xAA, 0x00, 0x00, 0x00)));
+
+    private static SolidColorBrush Freeze(SolidColorBrush b) { b.Freeze(); return b; }
+
     private void BuildDriveSelector()
     {
         DriveSelectorPanel.Children.Clear();
+        _driveIndicators.Clear();
         var drives = PerfService.GetFixedDrives();
         string active = NormalizeDrive(_settings.DiskDrive);
 
@@ -563,16 +574,38 @@ public partial class WidgetWindow : Window
 
         foreach (var drive in drives)
         {
+            bool isActive = drive == active;
             var btn = new System.Windows.Controls.Button
             {
-                Content    = $"{drive}:",
-                Tag        = drive,
-                Style      = (Style)FindResource("DriveButtonStyle"),
-                Background = drive == active ? activeBg : inactiveBg,
+                Content     = $"{drive}:",
+                Tag         = drive,
+                Style       = (Style)FindResource("DriveButtonStyle"),
+                Background  = isActive ? activeBg : inactiveBg,
+                // Activity bar color: dark on the selected (disk-colored) button, disk color otherwise.
+                BorderBrush = isActive ? ActiveDriveBarBrush : _diskBrush,
+                ToolTip     = $"{drive}: activity —",
             };
-            if (drive == active) btn.Foreground = activeFg;
+            if (isActive) btn.Foreground = activeFg;
             btn.Click += DriveButton_Click;
             DriveSelectorPanel.Children.Add(btn);
+
+            btn.ApplyTemplate();
+            ScaleTransform? bar = null;
+            if (btn.Template.FindName("LoadBar", btn) is System.Windows.Shapes.Rectangle rect)
+                rect.RenderTransform = bar = new ScaleTransform(0, 1); // own, unfrozen instance
+            _driveIndicators.Add((drive, btn, bar));
+        }
+    }
+
+    private void UpdateDriveIndicators(Dictionary<string, double> activeByDrive)
+    {
+        foreach (var (drive, btn, bar) in _driveIndicators)
+        {
+            bool known = activeByDrive.TryGetValue(drive, out double pct);
+            if (bar != null) bar.ScaleX = known ? pct / 100.0 : 0;
+            btn.ToolTip = known
+                ? $"{drive}: {pct:0.#}% active\nClick to graph this drive"
+                : $"{drive}: activity unavailable";
         }
     }
 
