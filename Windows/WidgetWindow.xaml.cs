@@ -577,13 +577,13 @@ public partial class WidgetWindow : Window
             bool isActive = drive == active;
             var btn = new System.Windows.Controls.Button
             {
-                Content     = $"{drive}:",
+                Content     = DriveLabel(drive, null),
                 Tag         = drive,
                 Style       = (Style)FindResource("DriveButtonStyle"),
                 Background  = isActive ? activeBg : inactiveBg,
                 // Activity bar color: dark on the selected (disk-colored) button, disk color otherwise.
                 BorderBrush = isActive ? ActiveDriveBarBrush : _diskBrush,
-                ToolTip     = $"{drive}: activity —",
+                ToolTip     = $"{drive}: % active time\nClick to graph this drive",
             };
             if (isActive) btn.Foreground = activeFg;
             btn.Click += DriveButton_Click;
@@ -603,11 +603,15 @@ public partial class WidgetWindow : Window
         {
             bool known = activeByDrive.TryGetValue(drive, out double pct);
             if (bar != null) bar.ScaleX = known ? pct / 100.0 : 0;
-            btn.ToolTip = known
-                ? $"{drive}: {pct:0.#}% active\nClick to graph this drive"
-                : $"{drive}: activity unavailable";
+            string label = DriveLabel(drive, known ? pct : null);
+            if (!label.Equals(btn.Content)) btn.Content = label;
         }
     }
+
+    // Fixed-width label ("C: 12%", "C:100%", "C:  -%") — the button font is monospaced,
+    // so padding the percent to 3 characters keeps the row from shifting as values change.
+    private static string DriveLabel(string drive, double? pct) =>
+        pct is double p ? $"{drive}:{Math.Round(p),3:0}%" : $"{drive}:  -%";
 
     private void DriveButton_Click(object sender, RoutedEventArgs e)
     {
