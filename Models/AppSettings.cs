@@ -58,6 +58,12 @@ public class WidgetSettings
     public bool ShowTemperature { get; set; } = false;
 
     /// <summary>
+    /// Speak the value aloud when hovering the disk-space bar, memory bar, disk legend or a
+    /// drive-selector button. Tooltips are still shown either way.
+    /// </summary>
+    public bool SpeakOnHover { get; set; } = false;
+
+    /// <summary>
     /// °F thresholds for the temperature labels: below Warm = white, Warm..Hot = yellow,
     /// at/above Hot = red. Defaults are conservative starting points — tune per machine.
     /// JSON keys carry an "F" suffix so older °C values saved under the original keys are ignored.

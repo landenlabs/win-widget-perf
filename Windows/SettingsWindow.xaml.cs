@@ -170,6 +170,10 @@ public partial class SettingsWindow : Window, INotifyPropertyChanged
     private bool _showTemperature;
     public bool ShowTemperature { get => _showTemperature; set { _showTemperature = value; OnPropertyChanged(); LivePreviewVisibility(); } }
 
+    // Applied on OK (no live preview needed — read at hover time).
+    private bool _speakOnHover;
+    public bool SpeakOnHover { get => _speakOnHover; set { _speakOnHover = value; OnPropertyChanged(); } }
+
     // Temperature color thresholds (°F) — applied on OK.
     private int _cpuTempWarm, _cpuTempHot, _gpuTempWarm, _gpuTempHot;
     public int CpuTempWarm { get => _cpuTempWarm; set { _cpuTempWarm = value; OnPropertyChanged(); } }
@@ -299,7 +303,8 @@ public partial class SettingsWindow : Window, INotifyPropertyChanged
         _showDriveSelector  = widget.ShowDriveSelector;
         _showDiskSpaceBar   = widget.ShowDiskSpaceBar;
         _showTemperature    = widget.ShowTemperature;
-        _cpuTempWarm        = widget.CpuTempWarm;
+        _speakOnHover       = widget.SpeakOnHover;
+        _cpuTempWarm       = widget.CpuTempWarm;
         _cpuTempHot         = widget.CpuTempHot;
         _gpuTempWarm        = widget.GpuTempWarm;
         _gpuTempHot         = widget.GpuTempHot;
@@ -321,7 +326,7 @@ public partial class SettingsWindow : Window, INotifyPropertyChanged
             nameof(EmbedInWallpaper), nameof(AutoStartEnabled),
             nameof(ShowTitle), nameof(ShowLegend), nameof(ShowGrid), nameof(ShowTopProcess), nameof(ShowNetwork),
             nameof(ShowDriveSelector), nameof(ShowDiskSpaceBar),
-            nameof(ShowTemperature), nameof(CpuTempWarm), nameof(CpuTempHot),
+            nameof(ShowTemperature), nameof(SpeakOnHover), nameof(CpuTempWarm), nameof(CpuTempHot),
             nameof(GpuTempWarm), nameof(GpuTempHot), nameof(AutoStartHint),
             nameof(WidgetPositionText),
         })
@@ -560,6 +565,7 @@ public partial class SettingsWindow : Window, INotifyPropertyChanged
         _widget.ShowDiskSpaceBar  = _showDiskSpaceBar;
         _widget.ShowMemoryBar     = _showMemoryBar;
         _widget.ShowTemperature   = _showTemperature;
+        _widget.SpeakOnHover      = _speakOnHover;
         // Keep thresholds sane: hot must be above warm.
         _widget.CpuTempWarm       = Math.Clamp(_cpuTempWarm, 1, 299);
         _widget.CpuTempHot        = Math.Clamp(Math.Max(_cpuTempHot, _widget.CpuTempWarm + 1), 2, 300);

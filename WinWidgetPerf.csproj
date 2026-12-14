@@ -23,13 +23,11 @@
     <Trademark>LanDen Labs</Trademark>
   </PropertyGroup>
 
+  <!-- About-dialog logo lives inside the exe (no loose files, no single-file self-extract to %TEMP%).
+       AboutWindow copies the mp4 to %LOCALAPPDATA% on demand; the png loads via pack:// URI. -->
   <ItemGroup>
-    <Content Include="Assets\landenlabs.mp4">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\landenlabs.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <EmbeddedResource Include="Assets\landenlabs.mp4" LogicalName="landenlabs.mp4" />
+    <Resource Include="Assets\landenlabs.png" />
     <EmbeddedResource Include="perf.ico" LogicalName="WinWidgetPerf.perf.ico" />
   </ItemGroup>
 

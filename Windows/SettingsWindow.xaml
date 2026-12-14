@@ -227,6 +227,9 @@
                         <CheckBox Content="Show CPU / GPU temperature in title (upper left)"
                                   IsChecked="{Binding ShowTemperature, Mode=TwoWay}"
                                   Foreground="#FFA6ADC8" Margin="0,8,0,0"/>
+                        <CheckBox Content="Speak values on hover (disk space, memory, drive activity)"
+                                  IsChecked="{Binding SpeakOnHover, Mode=TwoWay}"
+                                  Foreground="#FFA6ADC8" Margin="0,8,0,0"/>
 
                         <!-- Temperature color thresholds: white below yellow, yellow below red -->
                         <Grid Margin="22,8,0,0">

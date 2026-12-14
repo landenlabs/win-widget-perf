@@ -244,7 +244,7 @@ public partial class WidgetWindow : Window
     private void Sample()
     {
         double cpu = _perfService.GetCpuLoad();
-        var diskByDrive = _perfService.GetAllDiskActivePercent();
+        var diskByDrive = _diskActiveByDrive = _perfService.GetAllDiskActivePercent();
         double disk = diskByDrive.GetValueOrDefault(NormalizeDrive(_settings.DiskDrive));
         if (_settings.ShowDriveSelector && !_isCollapsed) UpdateDriveIndicators(diskByDrive);
         double net = _settings.ShowNetwork ? _networkService.GetLoadPercent() : 0;
@@ -553,8 +553,13 @@ public partial class WidgetWindow : Window
 
     // ── Drive selector ───────────────────────────────────────────────────────
 
-    // Per-button handles for the live activity bar, so ticks update in place instead of rebuilding.
-    private readonly List<(string Drive, System.Windows.Controls.Button Button, ScaleTransform? Bar)> _driveIndicators = [];
+    // Per-button handles for the live activity bar and tooltip, so ticks update in place instead of rebuilding.
+    // The ToolTip is an explicit object so its Content can refresh while it's open.
+    private readonly List<(string Drive, System.Windows.Controls.Button Button, ScaleTransform? Bar,
+                           System.Windows.Controls.ToolTip Tip)> _driveIndicators = [];
+
+    // Latest % active time per drive letter, for hover tooltips / speech.
+    private Dictionary<string, double> _diskActiveByDrive = [];
 
     private static readonly SolidColorBrush ActiveDriveBarBrush =
         Freeze(new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xAA, 0x00, 0x00, 0x00)));
@@ -575,38 +580,74 @@ public partial class WidgetWindow : Window
         foreach (var drive in drives)
         {
             bool isActive = drive == active;
+            double? pct = _diskActiveByDrive.TryGetValue(drive, out double p) ? p : null;
+            var tip = new System.Windows.Controls.ToolTip { Content = DriveToolTip(drive, pct) };
             var btn = new System.Windows.Controls.Button
             {
-                Content     = DriveLabel(drive, null),
+                Content     = DriveLabel(drive, pct),
                 Tag         = drive,
                 Style       = (Style)FindResource("DriveButtonStyle"),
                 Background  = isActive ? activeBg : inactiveBg,
                 // Activity bar color: dark on the selected (disk-colored) button, disk color otherwise.
                 BorderBrush = isActive ? ActiveDriveBarBrush : _diskBrush,
-                ToolTip     = $"{drive}: % active time\nClick to graph this drive",
+                ToolTip     = tip,
             };
             if (isActive) btn.Foreground = activeFg;
             btn.Click += DriveButton_Click;
+            btn.MouseEnter += (_, _) => SpeakDriveActivity(drive);
             DriveSelectorPanel.Children.Add(btn);
 
             btn.ApplyTemplate();
             ScaleTransform? bar = null;
             if (btn.Template.FindName("LoadBar", btn) is System.Windows.Shapes.Rectangle rect)
                 rect.RenderTransform = bar = new ScaleTransform(0, 1); // own, unfrozen instance
-            _driveIndicators.Add((drive, btn, bar));
+            _driveIndicators.Add((drive, btn, bar, tip));
         }
     }
 
     private void UpdateDriveIndicators(Dictionary<string, double> activeByDrive)
     {
-        foreach (var (drive, btn, bar) in _driveIndicators)
+        foreach (var (drive, btn, bar, tip) in _driveIndicators)
         {
             bool known = activeByDrive.TryGetValue(drive, out double pct);
             if (bar != null) bar.ScaleX = known ? pct / 100.0 : 0;
             string label = DriveLabel(drive, known ? pct : null);
             if (!label.Equals(btn.Content)) btn.Content = label;
+            string tipText = DriveToolTip(drive, known ? pct : null);
+            if (!tipText.Equals(tip.Content)) tip.Content = tipText;
         }
     }
+
+    private static string DriveToolTip(string drive, double? pct) =>
+        (pct is double p ? $"{drive}: {p:0}% active time" : $"{drive}: -% active time") +
+        "\nClick to graph this drive";
+
+    // ── Speak on hover ───────────────────────────────────────────────────────
+
+    private void SpeakDriveActivity(string drive)
+    {
+        if (!_settings.SpeakOnHover) return;
+        string text = _diskActiveByDrive.TryGetValue(drive, out double pct)
+            ? $"{drive} drive, {pct:0} percent active"
+            : $"{drive} drive, activity unknown";
+        SpeechService.Speak("active:" + drive, text);
+    }
+
+    private void DiskSpaceBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_settings.SpeakOnHover) return;
+        string drive = NormalizeDrive(_settings.DiskDrive);
+        SpeechService.Speak("space:" + drive, $"{drive} drive, {_diskUsagePercent:0} percent used");
+    }
+
+    private void MemoryBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_settings.SpeakOnHover) return;
+        SpeechService.Speak("memory", $"Memory, {_memUsagePercent:0} percent used");
+    }
+
+    private void DiskLegendItem_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
+        SpeakDriveActivity(NormalizeDrive(_settings.DiskDrive));
 
     // Fixed-width label ("C: 12%", "C:100%", "C:  -%") — the button font is monospaced,
     // so padding the percent to 3 characters keeps the row from shifting as values change.
