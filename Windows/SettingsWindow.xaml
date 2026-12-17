@@ -227,7 +227,7 @@
                         <CheckBox Content="Show CPU / GPU temperature in title (upper left)"
                                   IsChecked="{Binding ShowTemperature, Mode=TwoWay}"
                                   Foreground="#FFA6ADC8" Margin="0,8,0,0"/>
-                        <CheckBox Content="Speak values on hover (disk space, memory, drive activity)"
+                        <CheckBox Content="Speak values after hovering 3 seconds (disk space, memory, drive activity)"
                                   IsChecked="{Binding SpeakOnHover, Mode=TwoWay}"
                                   Foreground="#FFA6ADC8" Margin="0,8,0,0"/>
 

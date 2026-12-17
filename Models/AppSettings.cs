@@ -59,7 +59,7 @@ public class WidgetSettings
 
     /// <summary>
     /// Speak the value aloud when hovering the disk-space bar, memory bar, disk legend or a
-    /// drive-selector button. Tooltips are still shown either way.
+    /// drive-selector button for 3 seconds. Tooltips are still shown either way.
     /// </summary>
     public bool SpeakOnHover { get; set; } = false;
 

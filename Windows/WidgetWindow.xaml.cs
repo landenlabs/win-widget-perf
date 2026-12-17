@@ -594,7 +594,8 @@ public partial class WidgetWindow : Window
             };
             if (isActive) btn.Foreground = activeFg;
             btn.Click += DriveButton_Click;
-            btn.MouseEnter += (_, _) => SpeakDriveActivity(drive);
+            btn.MouseEnter += (_, _) => BeginHoverSpeech(() => SpeakDriveActivity(drive));
+            btn.MouseLeave += HoverSpeech_MouseLeave;
             DriveSelectorPanel.Children.Add(btn);
 
             btn.ApplyTemplate();
@@ -623,31 +624,63 @@ public partial class WidgetWindow : Window
         "\nClick to graph this drive";
 
     // ── Speak on hover ───────────────────────────────────────────────────────
+    // Speech fires only after the cursor has rested on an element for HoverSpeakDelay,
+    // so sweeping the mouse across the widget stays silent. Leaving the element cancels it.
 
-    private void SpeakDriveActivity(string drive)
+    private static readonly TimeSpan HoverSpeakDelay = TimeSpan.FromSeconds(3);
+    private System.Windows.Threading.DispatcherTimer? _hoverSpeakTimer;
+    private Action? _pendingHoverSpeech;
+
+    private void BeginHoverSpeech(Action speak)
     {
         if (!_settings.SpeakOnHover) return;
+        _pendingHoverSpeech = speak;
+        if (_hoverSpeakTimer == null)
+        {
+            _hoverSpeakTimer = new System.Windows.Threading.DispatcherTimer { Interval = HoverSpeakDelay };
+            _hoverSpeakTimer.Tick += (_, _) =>
+            {
+                _hoverSpeakTimer!.Stop();
+                var action = _pendingHoverSpeech;
+                _pendingHoverSpeech = null;
+                // Re-check in case the setting was turned off while waiting.
+                if (action != null && _settings.SpeakOnHover) action();
+            };
+        }
+        _hoverSpeakTimer.Stop();   // restart the dwell period for the newly hovered element
+        _hoverSpeakTimer.Start();
+    }
+
+    private void CancelHoverSpeech()
+    {
+        _hoverSpeakTimer?.Stop();
+        _pendingHoverSpeech = null;
+    }
+
+    private void HoverSpeech_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) =>
+        CancelHoverSpeech();
+
+    // Values are read when the dwell timer fires, so the spoken number is current.
+    private void SpeakDriveActivity(string drive)
+    {
         string text = _diskActiveByDrive.TryGetValue(drive, out double pct)
             ? $"{drive} drive, {pct:0} percent active"
             : $"{drive} drive, activity unknown";
         SpeechService.Speak("active:" + drive, text);
     }
 
-    private void DiskSpaceBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
-    {
-        if (!_settings.SpeakOnHover) return;
-        string drive = NormalizeDrive(_settings.DiskDrive);
-        SpeechService.Speak("space:" + drive, $"{drive} drive, {_diskUsagePercent:0} percent used");
-    }
+    private void DiskSpaceBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
+        BeginHoverSpeech(() =>
+        {
+            string drive = NormalizeDrive(_settings.DiskDrive);
+            SpeechService.Speak("space:" + drive, $"{drive} drive, {_diskUsagePercent:0} percent used");
+        });
 
-    private void MemoryBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
-    {
-        if (!_settings.SpeakOnHover) return;
-        SpeechService.Speak("memory", $"Memory, {_memUsagePercent:0} percent used");
-    }
+    private void MemoryBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
+        BeginHoverSpeech(() => SpeechService.Speak("memory", $"Memory, {_memUsagePercent:0} percent used"));
 
     private void DiskLegendItem_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) =>
-        SpeakDriveActivity(NormalizeDrive(_settings.DiskDrive));
+        BeginHoverSpeech(() => SpeakDriveActivity(NormalizeDrive(_settings.DiskDrive)));
 
     // Fixed-width label ("C: 12%", "C:100%", "C:  -%") — the button font is monospaced,
     // so padding the percent to 3 characters keeps the row from shifting as values change.

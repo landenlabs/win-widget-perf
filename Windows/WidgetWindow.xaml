@@ -181,7 +181,8 @@
                         CornerRadius="3"
                         ClipToBounds="True"
                         Visibility="Collapsed"
-                        MouseEnter="DiskSpaceBar_MouseEnter">
+                        MouseEnter="DiskSpaceBar_MouseEnter"
+                        MouseLeave="HoverSpeech_MouseLeave">
                     <Canvas x:Name="DiskSpaceCanvas"
                             SizeChanged="DiskSpaceCanvas_SizeChanged"/>
                 </Border>
@@ -220,6 +221,7 @@
                                         Tag="Disk"
                                         ToolTip="Click to toggle line / filled area"
                                         MouseEnter="DiskLegendItem_MouseEnter"
+                                        MouseLeave="HoverSpeech_MouseLeave"
                                         MouseLeftButtonDown="LegendItem_MouseLeftButtonDown">
                                 <Ellipse x:Name="DiskDot" Width="8" Height="8" Fill="#FFF9A825"
                                          StrokeThickness="1.5"
@@ -254,7 +256,8 @@
                         CornerRadius="3"
                         ClipToBounds="True"
                         Visibility="Collapsed"
-                        MouseEnter="MemoryBar_MouseEnter">
+                        MouseEnter="MemoryBar_MouseEnter"
+                        MouseLeave="HoverSpeech_MouseLeave">
                     <Canvas x:Name="MemoryCanvas"
                             SizeChanged="MemoryCanvas_SizeChanged"/>
                 </Border>
